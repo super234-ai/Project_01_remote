@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人支出追踪器</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a237e, #7b1fa2);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #f8f9fa;
+        }
+        
+        .container {
+            padding: 2rem 0;
+        }
+        
+        h1 {
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 2rem;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+        
+        .card-header {
+            background: rgba(255, 255, 255, 0.15);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px 16px 0 0;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        .card-body {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0 0 16px 16px;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #e0e0e0;
+        }
+        
+        .form-control {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: #f8f9fa;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .form-select {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: #f8f9fa;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        /* 下拉菜单样式 */
+        .form-select option {
+            color: #000000;
+            background: #ffffff;
+        }
+        
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .form-control:focus,
+        .form-select:focus {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        }
+        
+        .btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: #f8f9fa;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.9);
+            color: #1a237e;
+            transform: translateY(-1px);
+        }
+        
+        .btn-danger {
+            background: rgba(220, 53, 69, 0.3);
+            border: 1px solid rgba(220, 53, 69, 0.5);
+        }
+        
+        .btn-danger:hover {
+            background: rgba(220, 53, 69, 0.9);
+            color: white;
+        }
+        
+        table {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        thead {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        th {
+            color: #f8f9fa;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        td {
+            color: #e0e0e0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        tr:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        canvas {
+            border-radius: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .card {
+                margin-bottom: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center">个人支出追踪器</h1>
+
+        <!-- 添加支出表单 -->
+        <div class="card mb-5">
+            <div class="card-header">
+                添加支出
+            </div>
+            <div class="card-body">
+                <form id="expenseForm">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="amount" class="form-label">金额</label>
+                            <input type="number" class="form-control" id="amount" step="0.01" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="category" class="form-label">类别</label>
+                            <select class="form-select" id="category" required>
+                                <option value="">请选择</option>
+                                <option value="餐饮">餐饮</option>
+                                <option value="交通">交通</option>
+                                <option value="购物">购物</option>
+                                <option value="娱乐">娱乐</option>
+                                <option value="医疗">医疗</option>
+                                <option value="教育">教育</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="date" class="form-label">日期</label>
+                            <input type="date" class="form-control" id="date" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="note" class="form-label">备注</label>
+                            <input type="text" class="form-control" id="note">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">添加支出</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 支出列表表格 -->
+        <div class="card mb-5">
+            <div class="card-header">
+                支出记录
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>金额</th>
+                            <th>类别</th>
+                            <th>日期</th>
+                            <th>备注</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenseTableBody">
+                        <!-- 动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 统计图表 -->
+        <div class="card mb-5">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4>当月支出统计</h4>
+                    <div class="form-group mb-0">
+                        <select id="timeRange" class="form-select form-select-sm" style="width: 150px;">
+                            <option value="week">按周查看</option>
+                            <option value="month" selected>按月查看</option>
+                            <option value="day">按日查看</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- 柱状图 -->
+                    <div class="col-md-6">
+                        <h5 class="text-center mb-3">类别金额对比</h5>
+                        <canvas id="barChart" height="300"></canvas>
+                    </div>
+                    <!-- 饼状图 -->
+                    <div class="col-md-6">
+                        <h5 class="text-center mb-3">类别占比分布</h5>
+                        <canvas id="pieChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            loadExpenses();
+            loadCharts();
+            setupFormSubmit();
+            setupTimeRangeChange();
+        });
+
+        // 加载支出记录
+        function loadExpenses() {
+            fetch('http://localhost:8080/api/expenses')
+                .then(response => response.json())
+                .then(data => {
+                    const tableBody = document.getElementById('expenseTableBody');
+                    tableBody.innerHTML = '';
+                    data.forEach(expense => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${expense.id}</td>
+                            <td>¥${expense.amount}</td>
+                            <td>${expense.category}</td>
+                            <td>${formatDate(expense.date)}</td>
+                            <td>${expense.note || '-'}</td>
+                            <td><button class="btn btn-danger btn-sm" onclick="deleteExpense(${expense.id})">删除</button></td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                });
+        }
+
+
+
+        // 设置表单提交
+        function setupFormSubmit() {
+            const form = document.getElementById('expenseForm');
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const expense = {
+                    amount: parseFloat(document.getElementById('amount').value),
+                    category: document.getElementById('category').value,
+                    date: document.getElementById('date').value,
+                    note: document.getElementById('note').value
+                };
+
+                fetch('http://localhost:8080/api/expenses', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(expense)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('添加支出失败');
+                    }
+                    return response.json();
+                })
+                .then(() => {
+                    // 清空表单
+                    form.reset();
+                    // 刷新数据
+                    loadExpenses();
+                    loadCharts();
+                })
+                .catch(error => {
+                    console.error('添加支出时出错:', error);
+                    alert('添加支出失败，请检查控制台错误信息');
+                });
+            });
+        }
+
+        // 加载图表
+        function loadCharts() {
+            const timeRange = document.getElementById('timeRange').value;
+            fetch(`http://localhost:8080/api/expenses/category-totals?timeRange=${timeRange}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('获取统计数据失败');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('图表数据:', data);
+                    
+                    // 准备数据
+                    const categories = data.map(item => item.category);
+                    const totals = data.map(item => item.total);
+
+                    console.log('类别:', categories);
+                    console.log('金额:', totals);
+
+                    // 生成柱状图
+                    generateBarChart(categories, totals);
+                    // 生成饼状图
+                    generatePieChart(categories, totals);
+                })
+                .catch(error => {
+                    console.error('加载图表时出错:', error);
+                    alert('加载图表失败，请检查控制台错误信息');
+                });
+        }
+
+        // 生成柱状图
+        function generateBarChart(categories, totals) {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            
+            // 销毁现有图表
+            if (window.barChart && typeof window.barChart.destroy === 'function') {
+                window.barChart.destroy();
+            }
+
+            // 创建新图表
+            window.barChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: '支出金额',
+                        data: totals,
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.6)',
+                            'rgba(255, 99, 132, 0.6)',
+                            'rgba(255, 206, 86, 0.6)',
+                            'rgba(75, 192, 192, 0.6)',
+                            'rgba(153, 102, 255, 0.6)',
+                            'rgba(255, 159, 64, 0.6)',
+                            'rgba(199, 199, 199, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)',
+                            'rgba(255, 159, 64, 1)',
+                            'rgba(199, 199, 199, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    indexAxis: 'y', // 横向展示
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: 'rgba(255, 255, 255, 0.2)',
+                            borderWidth: 1,
+                            padding: 10,
+                            displayColors: true,
+                            callbacks: {
+                                label: function(context) {
+                                    return `金额: ¥${context.parsed.x.toFixed(2)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '金额 (¥)',
+                                color: '#f8f9fa',
+                                font: {
+                                    size: 14
+                                }
+                            },
+                            ticks: {
+                                color: '#e0e0e0',
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: false,
+                                text: '类别',
+                                color: '#f8f9fa',
+                                font: {
+                                    size: 14
+                                }
+                            },
+                            ticks: {
+                                color: '#e0e0e0',
+                                font: {
+                                    size: 14 // 增大类别标签字体大小
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+        }
+
+        // 生成饼状图
+        function generatePieChart(categories, totals) {
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            
+            // 销毁现有图表
+            if (window.pieChart && typeof window.pieChart.destroy === 'function') {
+                window.pieChart.destroy();
+            }
+
+            // 计算总金额
+            const totalAmount = totals.reduce((sum, value) => sum + value, 0);
+
+            // 创建新图表
+            window.pieChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: totals,
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.6)',
+                            'rgba(255, 99, 132, 0.6)',
+                            'rgba(255, 206, 86, 0.6)',
+                            'rgba(75, 192, 192, 0.6)',
+                            'rgba(153, 102, 255, 0.6)',
+                            'rgba(255, 159, 64, 0.6)',
+                            'rgba(199, 199, 199, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)',
+                            'rgba(255, 159, 64, 1)',
+                            'rgba(199, 199, 199, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#f8f9fa',
+                                font: {
+                                    size: 12
+                                },
+                                padding: 15,
+                                boxWidth: 12,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: 'rgba(255, 255, 255, 0.2)',
+                            borderWidth: 1,
+                            padding: 10,
+                            displayColors: true,
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed;
+                                    const percentage = ((value / totalAmount) * 100).toFixed(1);
+                                    return `¥${value.toFixed(2)} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        animateRotate: true,
+                        animateScale: true,
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+        }
+
+        // 设置时间范围变化事件
+        function setupTimeRangeChange() {
+            const timeRangeSelect = document.getElementById('timeRange');
+            timeRangeSelect.addEventListener('change', function() {
+                loadCharts();
+            });
+        }
+
+        // 删除支出记录
+        function deleteExpense(id) {
+            if (confirm('确定要删除这条记录吗？')) {
+                fetch(`http://localhost:8080/api/expenses/${id}`, {
+                    method: 'DELETE'
+                })
+                .then(() => {
+                    // 刷新数据
+                    loadExpenses();
+                    loadCharts();
+                });
+            }
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toISOString().split('T')[0];
+        }
+    </script>
+</body>
+</html>
